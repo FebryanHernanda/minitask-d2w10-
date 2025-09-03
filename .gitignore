@@ -1,0 +1,8 @@
+*.http
+.fresh.*
+tmp
+
+.air.*
+temp
+
+.env*
