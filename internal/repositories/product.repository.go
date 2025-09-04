@@ -6,30 +6,35 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/FebryanHernanda/minitask-d2w10/internal/configs"
 	"github.com/FebryanHernanda/minitask-d2w10/internal/models"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type ProductRepository struct{}
-
-func NewProductRepository() *ProductRepository {
-	return &ProductRepository{}
+type ProductRepository struct {
+	db *pgxpool.Pool
 }
 
-func (r *ProductRepository) PatchProduct(ctx context.Context, id int, fields map[string]interface{}) (*models.Product, error) {
-	if len(fields) == 0 {
-		return nil, fmt.Errorf("no fields to update")
+func NewProductRepository(db *pgxpool.Pool) *ProductRepository {
+	return &ProductRepository{db: db}
+}
+
+func (r *ProductRepository) PatchProduct(ctx context.Context, id int, fields models.Product) (*models.Product, error) {
+	setClauses := []string{}
+	values := []any{}
+
+	if fields.Name != nil {
+		setClauses = append(setClauses, fmt.Sprintf("name=$%d", len(values)+1))
+		values = append(values, *fields.Name)
 	}
 
-	setClauses := []string{}
-	values := []interface{}{}
+	if fields.Price != nil {
+		setClauses = append(setClauses, fmt.Sprintf("price=$%d", len(values)+1))
+		values = append(values, *fields.Price)
+	}
 
-	i := 1
-	for k, v := range fields {
-		setClauses = append(setClauses, fmt.Sprintf("%s=$%d", k, i))
-		values = append(values, v)
-		i++
+	if len(values) == 0 {
+		return nil, fmt.Errorf("no fields to update")
 	}
 
 	values = append(values, id)
@@ -39,9 +44,9 @@ func (r *ProductRepository) PatchProduct(ctx context.Context, id int, fields map
 		SET %s, updated_at=NOW()
 		WHERE id=$%d
 		RETURNING id, name, price, created_at, updated_at
-	`, strings.Join(setClauses, ", "), i)
+	`, strings.Join(setClauses, ", "), len(values))
 
-	row := configs.DB.QueryRow(ctx, query, values...)
+	row := r.db.QueryRow(ctx, query, values...)
 
 	var updated models.Product
 	err := row.Scan(&updated.ID, &updated.Name, &updated.Price, &updated.CreatedAt, &updated.UpdatedAt)
