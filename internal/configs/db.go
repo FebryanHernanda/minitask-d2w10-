@@ -10,12 +10,9 @@ import (
 	"github.com/joho/godotenv"
 )
 
-var DB *pgxpool.Pool
-
-func InitDB() {
+func InitDB() (*pgxpool.Pool, error) {
 	if err := godotenv.Load(); err != nil {
 		log.Println("Failed to load env\nCause: ", err.Error())
-		return
 	}
 
 	dbUser := os.Getenv("DBUSER")
@@ -29,14 +26,12 @@ func InitDB() {
 	db, err := pgxpool.New(context.Background(), connstring)
 	if err != nil {
 		log.Println("Failed to connect to database\nCause: ", err.Error())
-		return
 	}
 
 	if err := db.Ping(context.Background()); err != nil {
 		log.Println("Ping to DB failed\nCause: ", err.Error())
-		return
 	}
 
-	DB = db
 	log.Println("DB Connected")
+	return db, nil
 }
