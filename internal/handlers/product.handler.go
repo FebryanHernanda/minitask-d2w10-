@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/FebryanHernanda/minitask-d2w10/internal/models"
 	"github.com/FebryanHernanda/minitask-d2w10/internal/repositories"
 	"github.com/FebryanHernanda/minitask-d2w10/internal/utils"
 	"github.com/gin-gonic/gin"
@@ -21,8 +22,7 @@ func (h *ProductHandler) PatchProduct(c *gin.Context) {
 	idParam := c.Param("id")
 	id, _ := strconv.Atoi(idParam)
 
-	var body map[string]interface{}
-
+	var body models.Product
 	if err := c.ShouldBindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"message": "Invalid input",
@@ -31,8 +31,8 @@ func (h *ProductHandler) PatchProduct(c *gin.Context) {
 		return
 	}
 
-	if name, ok := body["name"].(string); ok {
-		if err := utils.ValidateProductName(name); err != nil {
+	if body.Name != nil {
+		if err := utils.ValidateProductName(*body.Name); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"message": err.Error(),
 				"success": false,
@@ -41,8 +41,8 @@ func (h *ProductHandler) PatchProduct(c *gin.Context) {
 		}
 	}
 
-	if price, ok := body["price"].(float64); ok {
-		if err := utils.ValidateProductPrice(int(price)); err != nil {
+	if body.Price != nil {
+		if err := utils.ValidateProductPrice(*body.Price); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"message": err.Error(),
 				"success": false,
